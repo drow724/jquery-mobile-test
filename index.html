@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>jQuery Mobile 1.1.0 Focus Bug Repro</title>
+
+    <!-- jQuery 1.7.1 -->
+    <script src="https://code.jquery.com/jquery-1.7.1.min.js"></script>
+
+    <!-- jQuery Mobile 1.1.0 CSS & JS -->
+    <link rel="stylesheet"
+          href="https://code.jquery.com/mobile/1.1.0/jquery.mobile-1.1.0.min.css" />
+    <script src="https://code.jquery.com/mobile/1.1.0/jquery.mobile-1.1.0.min.js"></script>
+
+    <style>
+        .dummy-block {
+            height: 400px;
+            background: #f4f4f4;
+            margin: 10px 0;
+        }
+
+        .log {
+            font-size: 12px;
+            background: #222;
+            color: #0f0;
+            padding: 5px;
+            margin-top: 10px;
+            height: 90px;
+            overflow-y: auto;
+            white-space: pre-line;
+        }
+
+        .focus-target {
+            border: 2px solid red !important;
+        }
+    </style>
+</head>
+<body>
+
+<div data-role="page" id="page1">
+
+    <div data-role="header" data-position="fixed">
+        <h1>Focus Bug - jQM 1.1.0</h1>
+    </div>
+
+    <div data-role="content">
+        <p>
+            Safari(iOS)에서 input/select/radio를 탭했을 때  
+            종종 **다른 요소가 클릭·포커스되는 jQuery Mobile 1.1.0 버그** 재현 페이지입니다.
+        </p>
+
+        <div class="dummy-block">
+            스크롤 유도 영역<br/>아래로 조금 내려서 테스트하세요.
+        </div>
+
+        <form id="testForm">
+
+            <!-- TEXT 1 -->
+            <div data-role="fieldcontain">
+                <label for="field1">Field 1 (Text)</label>
+                <input type="text" id="field1" name="field1"
+                       placeholder="탭하면 다른 필드로 포커스 튈 수 있음" />
+            </div>
+
+            <!-- TEXT 2 -->
+            <div data-role="fieldcontain">
+                <label for="field2">Field 2 (Text)</label>
+                <input type="text" id="field2" name="field2"
+                       placeholder="두 번째 텍스트" />
+            </div>
+
+            <!-- SELECT -->
+            <div data-role="fieldcontain">
+                <label for="select1">Select 1</label>
+                <select id="select1" name="select1">
+                    <option value="">선택</option>
+                    <option value="1">옵션 1</option>
+                    <option value="2">옵션 2</option>
+                </select>
+            </div>
+
+            <!-- RADIO GROUP (추가됨) -->
+            <div data-role="fieldcontain">
+                <fieldset data-role="controlgroup">
+                    <legend>Radio Group</legend>
+
+                    <input type="radio" name="radio1" id="radio1_a" value="A">
+                    <label for="radio1_a">Radio A</label>
+
+                    <input type="radio" name="radio1" id="radio1_b" value="B">
+                    <label for="radio1_b">Radio B</label>
+
+                    <input type="radio" name="radio1" id="radio1_c" value="C">
+                    <label for="radio1_c">Radio C</label>
+                </fieldset>
+            </div>
+
+            <!-- TEXT 3 -->
+            <div data-role="fieldcontain">
+                <label for="field3">Field 3 (Text)</label>
+                <input type="text" id="field3" name="field3"
+                       placeholder="세 번째 텍스트" />
+            </div>
+
+        </form>
+
+        <div class="dummy-block">아래 스크롤 추가 영역</div>
+
+        <div id="log" class="log"></div>
+    </div>
+
+</div>
+
+<script>
+(function () {
+    const $log = $('#log');
+
+    function log(msg) {
+        const t = new Date().toISOString().substr(11, 8);
+        $log.append(`[${t}] ${msg}\n`);
+        $log.scrollTop($log[0].scrollHeight);
+    }
+
+    // 모든 input/select/radio에 클릭/포커스 로깅
+    function bindLogging(selector) {
+        $(selector).each(function () {
+            const id = this.id || this.name;
+
+            $(this)
+                .on('focus', function () {
+                    $('.focus-target').removeClass('focus-target');
+                    $(this).addClass('focus-target');
+                    log('FOCUS on #' + id);
+                })
+                .on('click', function () {
+                    log('CLICK on #' + id);
+                })
+                .on('change', function () {
+                    log('CHANGE on #' + id);
+                });
+        });
+    }
+
+    $(document).on('pageinit', '#page1', function () {
+        bindLogging('#testForm input, #testForm select');
+
+        log('페이지 초기화됨.');
+        log('Safari(iOS)에서 아래로 스크롤 → 특정 요소 탭 → 포커스/클릭이 엉뚱한 요소에 가는지 확인.');
+    });
+})();
+</script>
+
+</body>
+</html>
